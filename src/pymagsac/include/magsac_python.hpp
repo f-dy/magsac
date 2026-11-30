@@ -32,8 +32,7 @@ int findPnP_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th); // <= 0: the default (see magsac_python.cpp)
+    int partition_num);
 
 // Fits a homography H and the radial distortion (lambda_1, lambda_2) of the division model
 // of each image to rows (x1, y1, x2, y2), with coordinates relative to the distortion centres.
@@ -48,8 +47,7 @@ int findRadialHomography_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th); // <= 0: the default (see magsac_python.cpp)
+    int partition_num);
 
 // Fits a homography to affine correspondences, rows (x1, y1, x2, y2, a11, a12, a21, a22),
 // where A = [a11 a12; a21 a22] maps a neighbourhood of (x1, y1) to one of (x2, y2).
@@ -63,8 +61,7 @@ int findHomographyAffine_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th); // <= 0: the default (see magsac_python.cpp)
+    int partition_num);
 
 // Fits an essential matrix to rows (x1, y1, x2, y2) in pixels, assuming a planar motion
 // (rotation about the vertical axis, translation in the horizontal plane).
@@ -80,8 +77,7 @@ int findPlanarEssentialMatrix_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th); // <= 0: the default (see magsac_python.cpp)
+    int partition_num);
 
 // Fits an essential matrix to rows (x1, y1, x2, y2) in pixels, given the rotations that
 // align each camera's vertical axis with gravity.
@@ -99,8 +95,7 @@ int findGravityEssentialMatrix_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th); // <= 0: the default (see magsac_python.cpp)
+    int partition_num);
 
 int findLine2D_(std::vector<double>& points,
     std::vector<bool>& inliers,
@@ -114,8 +109,7 @@ int findLine2D_(std::vector<double>& points,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th); // <= 0: the default (see magsac_python.cpp)
+    int partition_num);
 
 // Fits a plane (a, b, c, d), with ax + by + cz + d = 0 and a unit normal, to rows (x, y, z).
 // The other parameters are those of findLine2D_. Returns the number of inliers, or 0 if no
@@ -130,8 +124,7 @@ int findPlane3D_(std::vector<double>& points,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th); // <= 0: the default (see magsac_python.cpp)
+    int partition_num);
 
 int findFundamentalMatrix_(
     std::vector<double>& correspondences,
@@ -148,8 +141,7 @@ int findFundamentalMatrix_(
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th); // <= 0: the default (see magsac_python.cpp)
+    int partition_num);
 
 int findHomography_(std::vector<double>& correspondences,
                     std::vector<bool>& inliers,
@@ -165,8 +157,7 @@ int findHomography_(std::vector<double>& correspondences,
                     double conf,
                     int min_iters,
                     int max_iters,
-                    int partition_num,
-                    double reference_th); // <= 0: the default (see magsac_python.cpp)
+                    int partition_num);
 
 int findEssentialMatrix_(std::vector<double>& correspondences,
     std::vector<bool>& inliers,
@@ -184,8 +175,7 @@ int findEssentialMatrix_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th); // <= 0: the default (see magsac_python.cpp)
+    int partition_num);
 
     
 int findRigidTransformation_(
@@ -200,5 +190,4 @@ int findRigidTransformation_(
     //double neighborhood_size,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th); // <= 0: the default (see magsac_python.cpp)
+    int partition_num);

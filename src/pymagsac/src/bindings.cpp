@@ -10,17 +10,6 @@
 
 namespace py = pybind11;
 
-// The optional reference_th argument: None gives the default (a value <= 0 for
-// the C++ functions).
-static double referenceThreshold(std::optional<double> reference_th)
-{
-    if (!reference_th)
-        return -1.0;
-    if (!(*reference_th > 0))
-        throw std::invalid_argument("reference_th should be positive, or None");
-    return *reference_th;
-}
-
 py::tuple adaptiveInlierSelection(
     py::array_t<double>  x1y1_,
     py::array_t<double>  x2y2_,
@@ -122,8 +111,7 @@ py::tuple findRigidTransformation(
     int min_iters,
     int max_iters,
     int partition_num,
-    std::optional<unsigned int> seed,
-    std::optional<double> reference_th)
+    std::optional<unsigned int> seed)
 {
 	py::buffer_info buf1 = correspondences_.request();
 	size_t NUM_TENTS = buf1.shape[0];
@@ -164,8 +152,7 @@ py::tuple findRigidTransformation(
         conf,
         min_iters,
         max_iters,
-        partition_num,
-        referenceThreshold(reference_th));
+        partition_num);
 
     py::array_t<bool> inliers_ = py::array_t<bool>(NUM_TENTS);
     py::buffer_info buf3 = inliers_.request();
@@ -197,8 +184,7 @@ py::tuple findFundamentalMatrix(
     int min_iters,
     int max_iters,
     int partition_num,
-    std::optional<unsigned int> seed,
-    std::optional<double> reference_th)
+    std::optional<unsigned int> seed)
 {
 	py::buffer_info buf1 = correspondences_.request();
 	size_t NUM_TENTS = buf1.shape[0];
@@ -243,8 +229,7 @@ py::tuple findFundamentalMatrix(
         conf,
         min_iters,
         max_iters,
-        partition_num,
-        referenceThreshold(reference_th));
+        partition_num);
 
     py::array_t<bool> inliers_ = py::array_t<bool>(NUM_TENTS);
     py::buffer_info buf3 = inliers_.request();
@@ -278,8 +263,7 @@ py::tuple findEssentialMatrix(
     int min_iters,
     int max_iters,
     int partition_num,
-    std::optional<unsigned int> seed,
-    std::optional<double> reference_th)
+    std::optional<unsigned int> seed) 
 {
 	py::buffer_info buf1 = correspondences_.request();
 	size_t NUM_TENTS = buf1.shape[0];
@@ -348,8 +332,7 @@ py::tuple findEssentialMatrix(
         conf,
         min_iters,
         max_iters,
-        partition_num,
-        referenceThreshold(reference_th));
+        partition_num);
 
     py::array_t<bool> inliers_ = py::array_t<bool>(NUM_TENTS);
     py::buffer_info buf3 = inliers_.request();
@@ -381,8 +364,7 @@ py::tuple findLine2D(
     int min_iters,
     int max_iters,
     int partition_num,
-    std::optional<unsigned int> seed,
-    std::optional<double> reference_th)
+    std::optional<unsigned int> seed) 
 {
     py::buffer_info buf1 = points_.request();
 	size_t NUM_TENTS = buf1.shape[0];
@@ -423,8 +405,7 @@ py::tuple findLine2D(
         conf,
         min_iters,
         max_iters,
-        partition_num,
-        referenceThreshold(reference_th));
+        partition_num);
     
     py::array_t<bool> inliers_ = py::array_t<bool>(NUM_TENTS);
     py::buffer_info buf3 = inliers_.request();
@@ -446,7 +427,7 @@ py::tuple findLine2D(
 
 py::tuple findPlane3D(DoubleArray points_, DoubleArray probabilities_, int sampler, bool use_magsac_plus_plus,
     double sigma_th, double conf, int min_iters, int max_iters, int partition_num,
-    std::optional<unsigned int> seed, std::optional<double> reference_th)
+    std::optional<unsigned int> seed)
 {
     std::vector<double> points = readRows(points_, 3, 3, "points");
     std::vector<double> probabilities = readProbabilities(sampler, probabilities_, points_.shape(0));
@@ -454,7 +435,7 @@ py::tuple findPlane3D(DoubleArray points_, DoubleArray probabilities_, int sampl
     std::vector<double> plane;
     applyMagsacSeed(seed);
     const int num_inliers = findPlane3D_(points, inliers, plane, probabilities, sampler, use_magsac_plus_plus,
-        sigma_th, conf, min_iters, max_iters, partition_num, referenceThreshold(reference_th));
+        sigma_th, conf, min_iters, max_iters, partition_num);
     return py::make_tuple(toArray(num_inliers, plane, { 4 }), toMask(inliers));
 }
 
@@ -472,8 +453,7 @@ py::tuple findHomography(
     int min_iters,
     int max_iters,
     int partition_num,
-    std::optional<unsigned int> seed,
-    std::optional<double> reference_th)
+    std::optional<unsigned int> seed) 
 {
 	py::buffer_info buf1 = correspondences_.request();
 	size_t NUM_TENTS = buf1.shape[0];
@@ -518,8 +498,7 @@ py::tuple findHomography(
                     conf,
                     min_iters,
                     max_iters,
-                    partition_num,
-                    referenceThreshold(reference_th));
+                    partition_num);
     
     py::array_t<bool> inliers_ = py::array_t<bool>(NUM_TENTS);
     py::buffer_info buf3 = inliers_.request();
@@ -551,7 +530,7 @@ namespace
 
 py::tuple findPnP(DoubleArray correspondences_, DoubleArray probabilities_, int sampler, bool use_magsac_plus_plus,
     double sigma_th, double conf, int min_iters, int max_iters, int partition_num,
-    std::optional<unsigned int> seed, std::optional<double> reference_th)
+    std::optional<unsigned int> seed)
 {
     std::vector<double> correspondences = readRows(correspondences_, 5, 3, "correspondences");
     std::vector<double> probabilities = readProbabilities(sampler, probabilities_, correspondences_.shape(0));
@@ -559,13 +538,13 @@ py::tuple findPnP(DoubleArray correspondences_, DoubleArray probabilities_, int 
     std::vector<double> pose;
     applyMagsacSeed(seed);
     const int num_inliers = findPnP_(correspondences, inliers, pose, probabilities, sampler, use_magsac_plus_plus,
-        sigma_th, conf, min_iters, max_iters, partition_num, referenceThreshold(reference_th));
+        sigma_th, conf, min_iters, max_iters, partition_num);
     return py::make_tuple(toArray(num_inliers, pose, { 3, 4 }), toMask(inliers));
 }
 
 py::tuple findRadialHomography(DoubleArray correspondences_, DoubleArray probabilities_, int sampler, bool use_magsac_plus_plus,
     double sigma_th, double conf, int min_iters, int max_iters, int partition_num,
-    std::optional<unsigned int> seed, std::optional<double> reference_th)
+    std::optional<unsigned int> seed)
 {
     std::vector<double> correspondences = readRows(correspondences_, 4, 5, "correspondences");
     std::vector<double> probabilities = readProbabilities(sampler, probabilities_, correspondences_.shape(0));
@@ -573,13 +552,13 @@ py::tuple findRadialHomography(DoubleArray correspondences_, DoubleArray probabi
     std::vector<double> H, distortion;
     applyMagsacSeed(seed);
     const int num_inliers = findRadialHomography_(correspondences, inliers, H, distortion, probabilities, sampler,
-        use_magsac_plus_plus, sigma_th, conf, min_iters, max_iters, partition_num, referenceThreshold(reference_th));
+        use_magsac_plus_plus, sigma_th, conf, min_iters, max_iters, partition_num);
     return py::make_tuple(toArray(num_inliers, H, { 3, 3 }), toArray(num_inliers, distortion, { 2 }), toMask(inliers));
 }
 
 py::tuple findHomographyAffine(DoubleArray correspondences_, DoubleArray probabilities_, int sampler, bool use_magsac_plus_plus,
     double sigma_th, double conf, int min_iters, int max_iters, int partition_num,
-    std::optional<unsigned int> seed, std::optional<double> reference_th)
+    std::optional<unsigned int> seed)
 {
     std::vector<double> correspondences = readRows(correspondences_, 8, 2, "correspondences");
     std::vector<double> probabilities = readProbabilities(sampler, probabilities_, correspondences_.shape(0));
@@ -587,13 +566,13 @@ py::tuple findHomographyAffine(DoubleArray correspondences_, DoubleArray probabi
     std::vector<double> H;
     applyMagsacSeed(seed);
     const int num_inliers = findHomographyAffine_(correspondences, inliers, H, probabilities, sampler,
-        use_magsac_plus_plus, sigma_th, conf, min_iters, max_iters, partition_num, referenceThreshold(reference_th));
+        use_magsac_plus_plus, sigma_th, conf, min_iters, max_iters, partition_num);
     return py::make_tuple(toArray(num_inliers, H, { 3, 3 }), toMask(inliers));
 }
 
 py::tuple findPlanarEssentialMatrix(DoubleArray correspondences_, DoubleArray K1_, DoubleArray K2_, DoubleArray probabilities_,
     int sampler, bool use_magsac_plus_plus, double sigma_th, double conf, int min_iters, int max_iters, int partition_num,
-    std::optional<unsigned int> seed, std::optional<double> reference_th)
+    std::optional<unsigned int> seed)
 {
     std::vector<double> correspondences = readRows(correspondences_, 4, 2, "correspondences");
     std::vector<double> K1 = readMatrix3(K1_, "K1"), K2 = readMatrix3(K2_, "K2");
@@ -602,14 +581,14 @@ py::tuple findPlanarEssentialMatrix(DoubleArray correspondences_, DoubleArray K1
     std::vector<double> E;
     applyMagsacSeed(seed);
     const int num_inliers = findPlanarEssentialMatrix_(correspondences, inliers, E, K1, K2, probabilities, sampler,
-        use_magsac_plus_plus, sigma_th, conf, min_iters, max_iters, partition_num, referenceThreshold(reference_th));
+        use_magsac_plus_plus, sigma_th, conf, min_iters, max_iters, partition_num);
     return py::make_tuple(toArray(num_inliers, E, { 3, 3 }), toMask(inliers));
 }
 
 py::tuple findGravityEssentialMatrix(DoubleArray correspondences_, DoubleArray source_gravity_,
     DoubleArray destination_gravity_, DoubleArray K1_, DoubleArray K2_, DoubleArray probabilities_,
     int sampler, bool use_magsac_plus_plus, double sigma_th, double conf, int min_iters, int max_iters, int partition_num,
-    std::optional<unsigned int> seed, std::optional<double> reference_th)
+    std::optional<unsigned int> seed)
 {
     std::vector<double> correspondences = readRows(correspondences_, 4, 3, "correspondences");
     std::vector<double> source_gravity = readMatrix3(source_gravity_, "source_gravity");
@@ -620,7 +599,7 @@ py::tuple findGravityEssentialMatrix(DoubleArray correspondences_, DoubleArray s
     std::vector<double> E;
     applyMagsacSeed(seed);
     const int num_inliers = findGravityEssentialMatrix_(correspondences, inliers, E, source_gravity, destination_gravity, K1, K2,
-        probabilities, sampler, use_magsac_plus_plus, sigma_th, conf, min_iters, max_iters, partition_num, referenceThreshold(reference_th));
+        probabilities, sampler, use_magsac_plus_plus, sigma_th, conf, min_iters, max_iters, partition_num);
     return py::make_tuple(toArray(num_inliers, E, { 3, 3 }), toMask(inliers));
 }
 
@@ -652,8 +631,8 @@ t pixels is t / f for a focal length of f pixels (the default, 0.001, is 1 px at
 Samplers: 0 (uniform), 1 (PROSAC, rows sorted by decreasing quality), 3 (NG-RANSAC) and 4 (AR-Sampler); 3 and 4 need
 probabilities, one per row, finite and non-negative, at least one positive. Sampler 2 (P-NAPSAC) needs the image sizes,
 which this function doesn't take. The mask marks the rows whose residual is at most sigma_th.
-reference_th: a threshold, in sigma_th's units, for the inliers counted to skip the models that can't beat the best one
-and, for MAGSAC++, to set the number of iterations. None (default): sigma_th.)doc",
+sigma_th is also the reference threshold: the threshold of the inliers counted to skip the models that
+can't beat the best one and, for MAGSAC++, to set the number of iterations.)doc",
         py::arg("correspondences"),
         py::arg("probabilities"),
         py::arg("sampler") = 0,
@@ -663,8 +642,7 @@ and, for MAGSAC++, to set the number of iterations. None (default): sigma_th.)do
         py::arg("min_iters") = 50,
         py::arg("max_iters") = 1000,
         py::arg("partition_num") = 5,
-        py::arg("seed") = py::none(),
-        py::arg("reference_th") = py::none());
+        py::arg("seed") = py::none());
 
   m.def("findRadialHomography", &findRadialHomography, R"doc(Fits a homography H and the radial distortion (lambda_1, lambda_2) of the division model
 in each image to correspondences [n,4]: (x1, y1, x2, y2), with coordinates relative to the distortion centres (for example,
@@ -675,8 +653,8 @@ is t / s (the default, 0.001, is 1 px for s = 1000 px).
 Samplers: 0 (uniform), 1 (PROSAC, rows sorted by decreasing quality), 3 (NG-RANSAC) and 4 (AR-Sampler); 3 and 4 need
 probabilities, one per row, finite and non-negative, at least one positive. Sampler 2 (P-NAPSAC) needs the image sizes,
 which this function doesn't take. The mask marks the rows whose residual is at most sigma_th.
-reference_th: a threshold, in sigma_th's units, for the inliers counted to skip the models that can't beat the best one
-and, for MAGSAC++, to set the number of iterations. None (default): sigma_th.)doc",
+sigma_th is also the reference threshold: the threshold of the inliers counted to skip the models that
+can't beat the best one and, for MAGSAC++, to set the number of iterations.)doc",
         py::arg("correspondences"),
         py::arg("probabilities"),
         py::arg("sampler") = 0,
@@ -686,8 +664,7 @@ and, for MAGSAC++, to set the number of iterations. None (default): sigma_th.)do
         py::arg("min_iters") = 50,
         py::arg("max_iters") = 1000,
         py::arg("partition_num") = 5,
-        py::arg("seed") = py::none(),
-        py::arg("reference_th") = py::none());
+        py::arg("seed") = py::none());
 
   m.def("findHomographyAffine", &findHomographyAffine, R"doc(Fits a homography to affine correspondences [n,8]: (x1, y1, x2, y2, a11, a12, a21, a22),
 where A = [[a11, a12], [a21, a22]] maps a neighbourhood of (x1, y1) to one of (x2, y2). Returns (H, mask).
@@ -695,9 +672,7 @@ Only the minimal solver (two affine correspondences) uses A: the residual is the
 as sigma_th, and the final model is fitted to the inliers' points (four-point solver).
 Samplers: 0 (uniform), 1 (PROSAC, rows sorted by decreasing quality), 3 (NG-RANSAC) and 4 (AR-Sampler); 3 and 4 need
 probabilities, one per row, finite and non-negative, at least one positive. Sampler 2 (P-NAPSAC) needs the image sizes,
-which this function doesn't take. The mask marks the rows whose residual is at most sigma_th.
-reference_th: a threshold, in pixels, for the inliers counted to skip the models that can't beat the best one
-and, for MAGSAC++, to set the number of iterations. None (default): min(sigma_th, 1 px).)doc",
+which this function doesn't take. The mask marks the rows whose residual is at most sigma_th.)doc",
         py::arg("correspondences"),
         py::arg("probabilities"),
         py::arg("sampler") = 0,
@@ -707,8 +682,7 @@ and, for MAGSAC++, to set the number of iterations. None (default): min(sigma_th
         py::arg("min_iters") = 50,
         py::arg("max_iters") = 1000,
         py::arg("partition_num") = 5,
-        py::arg("seed") = py::none(),
-        py::arg("reference_th") = py::none());
+        py::arg("seed") = py::none());
 
   m.def("findPlanarEssentialMatrix", &findPlanarEssentialMatrix, R"doc(Fits an essential matrix assuming a planar motion (rotation about the camera's y axis,
 translation in its xz plane) to correspondences [n,4] in pixels, given the intrinsics K1 and K2.
@@ -717,9 +691,7 @@ matrix fitted to the inliers (five-point solver, then bundle adjustment), so it 
 The residual is the Sampson distance, in pixels (converted by the mean focal length), as sigma_th.
 Samplers: 0 (uniform), 1 (PROSAC, rows sorted by decreasing quality), 3 (NG-RANSAC) and 4 (AR-Sampler); 3 and 4 need
 probabilities, one per row, finite and non-negative, at least one positive. Sampler 2 (P-NAPSAC) needs the image sizes,
-which this function doesn't take. The mask marks the rows whose residual is at most sigma_th.
-reference_th: a threshold, in pixels, for the inliers counted to skip the models that can't beat the best one
-and, for MAGSAC++, to set the number of iterations. None (default): min(sigma_th, 1 px).)doc",
+which this function doesn't take. The mask marks the rows whose residual is at most sigma_th.)doc",
         py::arg("correspondences"),
         py::arg("K1"),
         py::arg("K2"),
@@ -731,8 +703,7 @@ and, for MAGSAC++, to set the number of iterations. None (default): min(sigma_th
         py::arg("min_iters") = 50,
         py::arg("max_iters") = 1000,
         py::arg("partition_num") = 5,
-        py::arg("seed") = py::none(),
-        py::arg("reference_th") = py::none());
+        py::arg("seed") = py::none());
 
   m.def("findGravityEssentialMatrix", &findGravityEssentialMatrix, R"doc(Fits an essential matrix to correspondences [n,4] in pixels, given the rotations
 source_gravity and destination_gravity that align each camera's y axis with gravity (so the remaining rotation is about
@@ -741,9 +712,7 @@ is a general essential matrix fitted to the inliers (five-point solver, then bun
 constraint only approximately. The residual is the Sampson distance, in pixels (converted by the mean focal length), as sigma_th.
 Samplers: 0 (uniform), 1 (PROSAC, rows sorted by decreasing quality), 3 (NG-RANSAC) and 4 (AR-Sampler); 3 and 4 need
 probabilities, one per row, finite and non-negative, at least one positive. Sampler 2 (P-NAPSAC) needs the image sizes,
-which this function doesn't take. The mask marks the rows whose residual is at most sigma_th.
-reference_th: a threshold, in pixels, for the inliers counted to skip the models that can't beat the best one
-and, for MAGSAC++, to set the number of iterations. None (default): min(sigma_th, 1 px).)doc",
+which this function doesn't take. The mask marks the rows whose residual is at most sigma_th.)doc",
         py::arg("correspondences"),
         py::arg("source_gravity"),
         py::arg("destination_gravity"),
@@ -757,8 +726,7 @@ and, for MAGSAC++, to set the number of iterations. None (default): min(sigma_th
         py::arg("min_iters") = 50,
         py::arg("max_iters") = 1000,
         py::arg("partition_num") = 5,
-        py::arg("seed") = py::none(),
-        py::arg("reference_th") = py::none());
+        py::arg("seed") = py::none());
 
     m.def("adaptiveInlierSelection", &adaptiveInlierSelection, R"doc(some doc)doc",
         py::arg("x1y1"),
@@ -772,11 +740,7 @@ and, for MAGSAC++, to set the number of iterations. None (default): min(sigma_th
 Returns (E, inlier mask); E is None on failure.
 
 sigma_th: the inlier threshold, in pixels: the largest residual of an inlier
-(MAGSAC++'s score takes the noise scale sigma_max as sigma_th / 3.64).
-reference_th: a threshold, in pixels, for the inliers counted to skip the models
-that can't beat the best one and, for MAGSAC++, to set the number of iterations;
-also the threshold of the symmetric epipolar check of the models. None (default):
-min(sigma_th, 1), which assumes pixels: in other units, pass 1 px in those units.)doc",
+(MAGSAC++'s score takes the noise scale sigma_max as sigma_th / 3.64).)doc",
         py::arg("correspondences"),
         py::arg("K1"),
         py::arg("K2"),
@@ -792,18 +756,13 @@ min(sigma_th, 1), which assumes pixels: in other units, pass 1 px in those units
         py::arg("min_iters") = 50,
         py::arg("max_iters") = 1000,
         py::arg("partition_num") = 5,
-        py::arg("seed") = py::none(),
-        py::arg("reference_th") = py::none());
+        py::arg("seed") = py::none());
 
     m.def("findFundamentalMatrix", &findFundamentalMatrix, R"doc(Estimates a fundamental matrix with MAGSAC or MAGSAC++.
 Returns (F, inlier mask); F is None on failure.
 
 sigma_th: the inlier threshold, in pixels: the largest residual of an inlier
-(MAGSAC++'s score takes the noise scale sigma_max as sigma_th / 3.64).
-reference_th: a threshold, in pixels, for the inliers counted to skip the models
-that can't beat the best one and, for MAGSAC++, to set the number of iterations;
-also the threshold of the symmetric epipolar check of the models. None (default):
-min(sigma_th, 1), which assumes pixels: in other units, pass 1 px in those units.)doc",
+(MAGSAC++'s score takes the noise scale sigma_max as sigma_th / 3.64).)doc",
         py::arg("correspondences"),
         py::arg("w1"),
         py::arg("h1"),
@@ -817,17 +776,16 @@ min(sigma_th, 1), which assumes pixels: in other units, pass 1 px in those units
         py::arg("min_iters") = 50,
         py::arg("max_iters") = 1000,
         py::arg("partition_num") = 5,
-        py::arg("seed") = py::none(),
-        py::arg("reference_th") = py::none());
+        py::arg("seed") = py::none());
 
     m.def("findRigidTransformation", &findRigidTransformation, R"doc(Estimates a rigid transformation with MAGSAC or MAGSAC++.
 Returns (T, inlier mask); T is None on failure.
 
 sigma_th: the inlier threshold, in the data's units: the largest residual of an
 inlier (MAGSAC++'s score takes the noise scale sigma_max as sigma_th / 3.64).
-reference_th: a threshold, in the data's units, for the inliers counted to skip
+It is also the reference threshold: the threshold of the inliers counted to skip
 the models that can't beat the best one and, for MAGSAC++, to set the number of
-iterations; also the threshold of the check of the models. None (default): sigma_th.)doc",
+iterations, and of the check of the models.)doc",
         py::arg("correspondences"),
         py::arg("probabilities"),
 		py::arg("sampler") = 4,
@@ -837,18 +795,13 @@ iterations; also the threshold of the check of the models. None (default): sigma
         py::arg("min_iters") = 50,
         py::arg("max_iters") = 1000,
         py::arg("partition_num") = 5,
-        py::arg("seed") = py::none(),
-        py::arg("reference_th") = py::none());
+        py::arg("seed") = py::none());
 
   m.def("findHomography", &findHomography, R"doc(Estimates a homography with MAGSAC or MAGSAC++.
 Returns (H, inlier mask); H is None on failure.
 
 sigma_th: the inlier threshold, in pixels: the largest residual of an inlier
-(MAGSAC++'s score takes the noise scale sigma_max as sigma_th / 3.64).
-reference_th: a threshold, in pixels, for the inliers counted to skip the models
-that can't beat the best one and, for MAGSAC++, to set the number of iterations.
-None (default): min(sigma_th, 1), which assumes pixels: in other units, pass 1 px
-in those units.)doc",
+(MAGSAC++'s score takes the noise scale sigma_max as sigma_th / 3.64).)doc",
         py::arg("correspondences"),
         py::arg("w1"),
         py::arg("h1"),
@@ -862,18 +815,13 @@ in those units.)doc",
         py::arg("min_iters") = 50,
         py::arg("max_iters") = 1000,
         py::arg("partition_num") = 5,
-        py::arg("seed") = py::none(),
-        py::arg("reference_th") = py::none()); 
+        py::arg("seed") = py::none()); 
 
   m.def("findLine2D", &findLine2D, R"doc(Estimates a 2D line with MAGSAC or MAGSAC++.
 Returns (line, inlier mask); line is None on failure.
 
 sigma_th: the inlier threshold, in pixels: the largest residual of an inlier
-(MAGSAC++'s score takes the noise scale sigma_max as sigma_th / 3.64).
-reference_th: a threshold, in pixels, for the inliers counted to skip the models
-that can't beat the best one and, for MAGSAC++, to set the number of iterations.
-None (default): min(sigma_th, 1), which assumes pixels: in other units, pass 1 px
-in those units.)doc",
+(MAGSAC++'s score takes the noise scale sigma_max as sigma_th / 3.64).)doc",
         py::arg("points"),
         py::arg("w1"),
         py::arg("h1"),
@@ -885,16 +833,15 @@ in those units.)doc",
         py::arg("min_iters") = 50,
         py::arg("max_iters") = 1000,
         py::arg("partition_num") = 5,
-        py::arg("seed") = py::none(),
-        py::arg("reference_th") = py::none()); 
+        py::arg("seed") = py::none()); 
 
   m.def("findPlane3D", &findPlane3D, R"doc(Fits a plane (a, b, c, d), with ax + by + cz + d = 0 and a unit normal (a, b, c), to points [n,3].
 Returns (plane, mask). The residual is the distance of a point to the plane, in the points' units, as sigma_th.
 Samplers: 0 (uniform), 1 (PROSAC, rows sorted by decreasing quality), 3 (NG-RANSAC) and 4 (AR-Sampler); 3 and 4 need
 probabilities, one per row, finite and non-negative, at least one positive. Sampler 2 (P-NAPSAC) needs the image sizes,
 which this function doesn't take. The mask marks the rows whose residual is at most sigma_th.
-reference_th: a threshold, in sigma_th's units, for the inliers counted to skip the models that can't beat the best one
-and, for MAGSAC++, to set the number of iterations. None (default): sigma_th.)doc",
+sigma_th is also the reference threshold: the threshold of the inliers counted to skip the models that
+can't beat the best one and, for MAGSAC++, to set the number of iterations.)doc",
         py::arg("points"),
         py::arg("probabilities"),
         py::arg("sampler") = 0,
@@ -904,8 +851,7 @@ and, for MAGSAC++, to set the number of iterations. None (default): sigma_th.)do
         py::arg("min_iters") = 50,
         py::arg("max_iters") = 1000,
         py::arg("partition_num") = 5,
-        py::arg("seed") = py::none(),
-        py::arg("reference_th") = py::none());
+        py::arg("seed") = py::none());
 
 
   return m.ptr();

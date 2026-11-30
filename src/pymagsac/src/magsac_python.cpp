@@ -19,7 +19,6 @@
 
 #include <memory>
 #include <thread>
-#include <algorithm>
 
 #include <gflags/gflags.h>
 
@@ -51,8 +50,7 @@ int findRigidTransformation_(
     //double neighborhood_size,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th)
+    int partition_num)
 {
     magsac::utils::DefaultRigidTransformationEstimator estimator; // The robust rigid transformation estimator class containing the
     gcransac::RigidTransformation model; // The estimated model
@@ -66,9 +64,9 @@ int findRigidTransformation_(
             MAGSAC<cv::Mat, magsac::utils::DefaultRigidTransformationEstimator>::MAGSAC_ORIGINAL));
     magsac->setMaximumThreshold(sigma_max); // The maximum noise scale sigma allowed
     // The reference threshold counts the inliers that set the number of iterations, and
-    // is the threshold of the validity check. Default: the inlier threshold, since these
-    // data have no pixel unit.
-    magsac->setReferenceThreshold(reference_th > 0 ? reference_th : sigma_max);
+    // is the threshold of the validity check: the inlier threshold, since these data
+    // have no pixel unit (the default, 1, assumes pixels).
+    magsac->setReferenceThreshold(sigma_max);
     magsac->setCoreNumber(1); // The number of cores used to speed up sigma-consensus
     magsac->setPartitionNumber(partition_num); // The number partitions used for speeding up sigma consensus. As the value grows, the algorithm become slower and, usually, more accurate.
     magsac->setIterationLimit(max_iters);
@@ -191,8 +189,7 @@ int findFundamentalMatrix_(
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th)
+    int partition_num)
 {
     magsac::utils::DefaultFundamentalMatrixEstimator estimator(sigma_max); // The robust homography estimator class containing the
     gcransac::FundamentalMatrix model; // The estimated model
@@ -205,10 +202,6 @@ int findFundamentalMatrix_(
         magsac.reset(new MAGSAC<cv::Mat, magsac::utils::DefaultFundamentalMatrixEstimator>(
             MAGSAC<cv::Mat, magsac::utils::DefaultFundamentalMatrixEstimator>::MAGSAC_ORIGINAL));
     magsac->setMaximumThreshold(sigma_max); // The maximum noise scale sigma allowed
-    // The reference threshold counts the inliers that set the number of iterations, and
-    // is the threshold of the validity check. Default: 1 px, MAGSAC's default, and never
-    // above the inlier threshold.
-    magsac->setReferenceThreshold(reference_th > 0 ? reference_th : std::min(sigma_max, 1.0));
     magsac->setCoreNumber(1); // The number of cores used to speed up sigma-consensus
     magsac->setPartitionNumber(partition_num); // The number partitions used for speeding up sigma consensus. As the value grows, the algorithm become slower and, usually, more accurate.
     magsac->setIterationLimit(max_iters);
@@ -332,8 +325,7 @@ int findEssentialMatrix_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th)
+    int partition_num)
 {
     int num_tents = correspondences.size() / 4;
     cv::Mat points(num_tents, 4, CV_64F, &correspondences[0]);
@@ -384,11 +376,7 @@ int findEssentialMatrix_(std::vector<double>& correspondences,
     magsac.setPartitionNumber(partition_num); // The number partitions used for speeding up sigma consensus. As the value grows, the algorithm become slower and, usually, more accurate.
     magsac.setIterationLimit(max_iters);
 	magsac.setMinimumIterationNumber(min_iters);
-    // The reference threshold counts the inliers that set the number of iterations, and
-    // is the threshold of the validity check. Default: 1 px, MAGSAC's default, and never
-    // above the inlier threshold; normalized like the maximum threshold.
-    magsac.setReferenceThreshold(
-        (reference_th > 0 ? reference_th : std::min(sigma_max, 1.0)) / threshold_normalizer);
+    magsac.setReferenceThreshold(magsac.getReferenceThreshold() / threshold_normalizer); // The reference threshold inside MAGSAC++ should also be normalized.
 	
 	// Initialize the samplers
 	// The main sampler is used for sampling in the main RANSAC loop
@@ -541,8 +529,7 @@ int findLine2D_(std::vector<double>& pointsArr,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th)
+    int partition_num)
 {
     magsac::utils::Default2DLineEstimator estimator; // The robust homography estimator class containing the function for the fitting and residual calculation
     gcransac::Homography model; // The estimated model
@@ -556,9 +543,6 @@ int findLine2D_(std::vector<double>& pointsArr,
             MAGSAC<cv::Mat, magsac::utils::Default2DLineEstimator>::MAGSAC_ORIGINAL));
 
     magsac->setMaximumThreshold(sigma_max); // The maximum noise scale sigma allowed
-    // The reference threshold counts the inliers that set the number of iterations.
-    // Default: 1 px, MAGSAC's default, and never above the inlier threshold.
-    magsac->setReferenceThreshold(reference_th > 0 ? reference_th : std::min(sigma_max, 1.0));
     magsac->setCoreNumber(1); // The number of cores used to speed up sigma-consensus
     magsac->setPartitionNumber(partition_num); // The number partitions used for speeding up sigma consensus. As the value grows, the algorithm become slower and, usually, more accurate.
     magsac->setIterationLimit(max_iters);
@@ -660,15 +644,15 @@ int findPlane3D_(std::vector<double>& pointsArr,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th)
+    int partition_num)
 {
     cv::Mat points(pointsArr.size() / 3, 3, CV_64F, &pointsArr[0]);
     magsac::utils::Default3DPlaneEstimator estimator;
     gcransac::Model model;
-    // The reference threshold. Default: the inlier threshold, since these data have no pixel unit.
+    // The reference threshold: the inlier threshold, since these data have no pixel unit
+    // (MAGSAC's default, 1, assumes pixels).
     const int num_inliers = runMagsac(points, estimator, inlier_probabilities, sampler_id, use_magsac_plus_plus,
-        sigma_max, reference_th > 0 ? reference_th : sigma_max, conf, min_iters, max_iters, partition_num, model, inliers);
+        sigma_max, sigma_max, conf, min_iters, max_iters, partition_num, model, inliers);
     if (num_inliers > 0)
         plane = toRowMajor(model.descriptor);
     return num_inliers;
@@ -688,8 +672,7 @@ int findHomography_(std::vector<double>& correspondences,
                     double conf,
                     int min_iters,
                     int max_iters,
-                    int partition_num,
-                    double reference_th)
+                    int partition_num)
 
 {
     magsac::utils::DefaultHomographyEstimator estimator; // The robust homography estimator class containing the function for the fitting and residual calculation
@@ -704,9 +687,6 @@ int findHomography_(std::vector<double>& correspondences,
             MAGSAC<cv::Mat, magsac::utils::DefaultHomographyEstimator>::MAGSAC_ORIGINAL));
 
     magsac->setMaximumThreshold(sigma_max); // The maximum noise scale sigma allowed
-    // The reference threshold counts the inliers that set the number of iterations.
-    // Default: 1 px, MAGSAC's default, and never above the inlier threshold.
-    magsac->setReferenceThreshold(reference_th > 0 ? reference_th : std::min(sigma_max, 1.0));
     magsac->setCoreNumber(1); // The number of cores used to speed up sigma-consensus
     magsac->setPartitionNumber(partition_num); // The number partitions used for speeding up sigma consensus. As the value grows, the algorithm become slower and, usually, more accurate.
     magsac->setIterationLimit(max_iters);
@@ -932,8 +912,7 @@ namespace
         double conf,
         int min_iters,
         int max_iters,
-        int partition_num,
-    double reference_th)
+        int partition_num)
     {
         const int num_tents = correspondences.size() / 4;
         cv::Mat points(num_tents, 4, CV_64F, &correspondences[0]);
@@ -944,13 +923,9 @@ namespace
         const double threshold_normalizer = (intrinsics_src(0, 0) + intrinsics_src(1, 1) +
             intrinsics_dst(0, 0) + intrinsics_dst(1, 1)) / 4.0;
 
-        // The reference threshold: 1 px (MAGSAC's default) by default, never above the inlier
-        // threshold, normalized like it.
-        const double reference_px = reference_th > 0 ? reference_th : std::min(sigma_max, 1.0);
-
         gcransac::Model model;
         const int num_inliers = runMagsac(normalized_points, estimator, inlier_probabilities, sampler_id,
-            use_magsac_plus_plus, sigma_max / threshold_normalizer, reference_px / threshold_normalizer,
+            use_magsac_plus_plus, sigma_max / threshold_normalizer, 1.0 / threshold_normalizer,
             conf, min_iters, max_iters, partition_num, model, inliers);
         if (num_inliers > 0)
             E = toRowMajor(model.descriptor);
@@ -968,15 +943,15 @@ int findPnP_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th)
+    int partition_num)
 {
     cv::Mat points(correspondences.size() / 5, 5, CV_64F, &correspondences[0]);
     magsac::utils::DefaultPnPEstimator estimator;
     gcransac::Model model;
-    // The reference threshold. Default: the inlier threshold, since normalized coordinates have no pixel unit.
+    // The reference threshold: the inlier threshold, since normalized coordinates have no pixel unit
+    // (MAGSAC's default, 1, assumes pixels).
     const int num_inliers = runMagsac(points, estimator, inlier_probabilities, sampler_id, use_magsac_plus_plus,
-        sigma_max, reference_th > 0 ? reference_th : sigma_max, conf, min_iters, max_iters, partition_num, model, inliers);
+        sigma_max, sigma_max, conf, min_iters, max_iters, partition_num, model, inliers);
     if (num_inliers > 0)
         pose = toRowMajor(model.descriptor);
     return num_inliers;
@@ -993,15 +968,15 @@ int findRadialHomography_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th)
+    int partition_num)
 {
     cv::Mat points(correspondences.size() / 4, 4, CV_64F, &correspondences[0]);
     magsac::utils::DefaultRadialHomographyEstimator estimator;
     gcransac::Model model;
-    // The reference threshold. Default: the inlier threshold, since these coordinates have no pixel unit.
+    // The reference threshold: the inlier threshold, since these coordinates have no pixel unit
+    // (MAGSAC's default, 1, assumes pixels).
     const int num_inliers = runMagsac(points, estimator, inlier_probabilities, sampler_id, use_magsac_plus_plus,
-        sigma_max, reference_th > 0 ? reference_th : sigma_max, conf, min_iters, max_iters, partition_num, model, inliers);
+        sigma_max, sigma_max, conf, min_iters, max_iters, partition_num, model, inliers);
     if (num_inliers > 0)
     {
         // The model is [H, (lambda_1, lambda_2, 0)^T, H^-1].
@@ -1021,15 +996,13 @@ int findHomographyAffine_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th)
+    int partition_num)
 {
     cv::Mat points(correspondences.size() / 8, 8, CV_64F, &correspondences[0]);
     magsac::utils::DefaultHomographyAffineEstimator estimator;
     gcransac::Model model;
-    // The reference threshold. Default: 1 px, MAGSAC's default, and never above the inlier threshold.
     const int num_inliers = runMagsac(points, estimator, inlier_probabilities, sampler_id, use_magsac_plus_plus,
-        sigma_max, reference_th > 0 ? reference_th : std::min(sigma_max, 1.0), conf, min_iters, max_iters, partition_num, model, inliers);
+        sigma_max, 1.0, conf, min_iters, max_iters, partition_num, model, inliers);
     if (num_inliers > 0)
         H = toRowMajor(model.descriptor);
     return num_inliers;
@@ -1047,15 +1020,13 @@ int findPlanarEssentialMatrix_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th)
+    int partition_num)
 {
     const Eigen::Matrix3d intrinsics_src = Eigen::Map<Eigen::Matrix<double, 3, 3, Eigen::RowMajor>>(&src_K[0]);
     const Eigen::Matrix3d intrinsics_dst = Eigen::Map<Eigen::Matrix<double, 3, 3, Eigen::RowMajor>>(&dst_K[0]);
     magsac::utils::DefaultPlanarEssentialMatrixEstimator estimator(intrinsics_src, intrinsics_dst);
     return runMagsacEssential(correspondences, estimator, intrinsics_src, intrinsics_dst, inliers, E,
-        inlier_probabilities, sampler_id, use_magsac_plus_plus, sigma_max, conf, min_iters, max_iters, partition_num,
-        reference_th);
+        inlier_probabilities, sampler_id, use_magsac_plus_plus, sigma_max, conf, min_iters, max_iters, partition_num);
 }
 
 int findGravityEssentialMatrix_(std::vector<double>& correspondences,
@@ -1072,8 +1043,7 @@ int findGravityEssentialMatrix_(std::vector<double>& correspondences,
     double conf,
     int min_iters,
     int max_iters,
-    int partition_num,
-    double reference_th)
+    int partition_num)
 {
     const Eigen::Matrix3d intrinsics_src = Eigen::Map<Eigen::Matrix<double, 3, 3, Eigen::RowMajor>>(&src_K[0]);
     const Eigen::Matrix3d intrinsics_dst = Eigen::Map<Eigen::Matrix<double, 3, 3, Eigen::RowMajor>>(&dst_K[0]);
@@ -1082,6 +1052,5 @@ int findGravityEssentialMatrix_(std::vector<double>& correspondences,
         Eigen::Map<Eigen::Matrix<double, 3, 3, Eigen::RowMajor>>(&source_gravity[0]),
         Eigen::Map<Eigen::Matrix<double, 3, 3, Eigen::RowMajor>>(&destination_gravity[0]));
     return runMagsacEssential(correspondences, estimator, intrinsics_src, intrinsics_dst, inliers, E,
-        inlier_probabilities, sampler_id, use_magsac_plus_plus, sigma_max, conf, min_iters, max_iters, partition_num,
-        reference_th);
+        inlier_probabilities, sampler_id, use_magsac_plus_plus, sigma_max, conf, min_iters, max_iters, partition_num);
 }

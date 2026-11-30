@@ -1,9 +1,8 @@
-"""Test the reference threshold of the Python functions (``reference_th``)."""
+"""Test the reference threshold of findRigidTransformation."""
 import os
 
 import numpy as np
 import pymagsac
-import pytest
 
 THIS_PATH = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(THIS_PATH, "..", "graph-cut-ransac/build/data/rigid_pose_example")
@@ -30,7 +29,7 @@ def estimate_rigid(scale):
 
 
 def test_rigid_transformation_in_millimetres_as_in_metres():
-    # The default reference threshold of findRigidTransformation is sigma_th, so the
+    # The reference threshold of findRigidTransformation is sigma_th, so the
     # same data give a model in millimetres as in metres (with a fixed 1.0, in
     # millimetres, no model was found).
     pose_m, mask_m = estimate_rigid(1.0)
@@ -41,42 +40,6 @@ def test_rigid_transformation_in_millimetres_as_in_metres():
     assert abs(int(mask_mm.sum()) - int(mask_m.sum())) < 0.2 * mask_m.sum()
 
 
-@pytest.mark.parametrize("value", [0.0, -1.0, float("nan")])
-def test_invalid_reference_threshold_raises_value_error(value):
-    with pytest.raises(ValueError):
-        pymagsac.findRigidTransformation(
-            np.ascontiguousarray(CORRESPONDENCES), probabilities=[], sampler=0,
-            sigma_th=THRESHOLD, reference_th=value)
-
-
-def test_reference_threshold_of_wrong_type_raises_type_error():
-    with pytest.raises(TypeError):
-        pymagsac.findRigidTransformation(
-            np.ascontiguousarray(CORRESPONDENCES), probabilities=[], sampler=0,
-            sigma_th=THRESHOLD, reference_th="1")
-
-
-def has_seed():
-    return "seed" in (pymagsac.findHomography.__doc__ or "")
-
-
-@pytest.mark.skipif(not has_seed(), reason="needs the seed argument to compare two runs")
-def test_default_of_pixel_functions_is_min_of_sigma_th_and_1_px():
-    rng = np.random.default_rng(0)
-    x1 = rng.uniform(0, 640, (300, 2))
-    H = np.array([[1.1, 0.05, 20.0], [-0.03, 0.95, 10.0], [1e-4, 5e-5, 1.0]])
-    x2 = np.c_[x1, np.ones(len(x1))] @ H.T
-    x2 = x2[:, :2] / x2[:, 2:] + rng.normal(0, 0.5, x1.shape)
-    x2[:100] = rng.uniform(0, 640, (100, 2))  # outliers
-    c = np.ascontiguousarray(np.c_[x1, x2])
-    for sigma_th in [0.5, 3.0]:
-        args = (c, 640, 480, 640, 480, np.zeros(0))
-        kw = dict(sampler=0, sigma_th=sigma_th, seed=7)
-        H0, m0 = pymagsac.findHomography(*args, **kw)
-        H1, m1 = pymagsac.findHomography(*args, reference_th=min(sigma_th, 1.0), **kw)
-        assert np.array_equal(H0, H1) and np.array_equal(m0, m1)
-
-
 def plane_points(scale):
     rng = np.random.default_rng(1)
     inliers = np.c_[rng.uniform(-10, 10, (300, 2)), rng.normal(0, 0.01, 300)]
@@ -84,34 +47,16 @@ def plane_points(scale):
     return np.ascontiguousarray(points * scale)
 
 
-@pytest.mark.parametrize("scale", [1.0, 1000.0])
-def test_default_of_plane_is_sigma_th(scale):
-    # findPlane3D's data have no pixel unit: the default is sigma_th, so points in
-    # millimetres give the same plane as in metres.
-    kw = dict(sigma_th=0.05 * scale, min_iters=50, max_iters=1000, seed=3)
-    plane0, mask0 = pymagsac.findPlane3D(plane_points(scale), [], **kw)
-    plane1, mask1 = pymagsac.findPlane3D(plane_points(scale), [], reference_th=0.05 * scale, **kw)
-    assert np.array_equal(plane0, plane1) and np.array_equal(mask0, mask1)
-    assert abs(abs(plane0[2]) - 1) < 1e-4 and mask0[:300].sum() >= 290
-
-
-K = np.array([[1000.0, 0, 320], [0, 1000, 240], [0, 0, 1]])
-NEW_FUNCTIONS = {
-    "findPlane3D": lambda r: pymagsac.findPlane3D(plane_points(1.0), [], reference_th=r),
-    "findPnP": lambda r: pymagsac.findPnP(np.random.rand(20, 5), [], reference_th=r),
-    "findRadialHomography": lambda r: pymagsac.findRadialHomography(np.random.rand(20, 4), [], reference_th=r),
-    "findHomographyAffine": lambda r: pymagsac.findHomographyAffine(np.random.rand(20, 8), [], reference_th=r),
-    "findPlanarEssentialMatrix": lambda r: pymagsac.findPlanarEssentialMatrix(
-        np.random.rand(20, 4), K, K, [], reference_th=r),
-    "findGravityEssentialMatrix": lambda r: pymagsac.findGravityEssentialMatrix(
-        np.random.rand(20, 4), np.eye(3), np.eye(3), K, K, [], reference_th=r),
-}
-
-
-@pytest.mark.parametrize("name", NEW_FUNCTIONS)
-def test_reference_threshold_of_the_other_functions(name):
-    NEW_FUNCTIONS[name](None)
-    NEW_FUNCTIONS[name](0.5)
-    for value in [0.0, -1.0, float("nan")]:
-        with pytest.raises(ValueError):
-            NEW_FUNCTIONS[name](value)
+def test_plane_in_millimetres_as_in_metres():
+    # findPlane3D's data have no pixel unit either: its reference threshold is
+    # sigma_th too, so the same points give the same plane in millimetres as in
+    # metres.
+    planes, masks = [], []
+    for scale in [1.0, 1000.0]:
+        plane, mask = pymagsac.findPlane3D(plane_points(scale), [], sigma_th=0.05 * scale,
+                                           min_iters=50, max_iters=1000, seed=3)
+        assert plane is not None
+        assert abs(abs(plane[2]) - 1) < 1e-4
+        assert mask[:300].sum() >= 290
+        masks.append(mask)
+    assert abs(int(masks[0].sum()) - int(masks[1].sum())) < 0.05 * masks[0].sum()
