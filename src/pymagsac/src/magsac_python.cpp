@@ -489,26 +489,25 @@ int findEssentialMatrix_(std::vector<double>& correspondences,
         {
             // Return the refined model, and its inliers. The bundle adjustment returns one model
             // per pose of the essential matrix that passes its cheirality check: if it returns
-            // more than one, keep the one with the most inliers.
-            int best_inlier_number = -1;
+            // more than one, keep the one with the most inliers. It returns true only with
+            // at least one model.
+            num_inliers = -1;
+            std::vector<bool> candidate_inliers(points.rows);
             for (const auto &refined_model : models)
             {
                 int inlier_number = 0;
                 for (auto pt_idx = 0; pt_idx < points.rows; ++pt_idx)
-                    inlier_number +=
-                        estimator.residual(normalized_points.row(pt_idx), refined_model.descriptor) <= normalized_sigma_max;
-                if (inlier_number > best_inlier_number)
                 {
-                    best_inlier_number = inlier_number;
-                    model.descriptor = refined_model.descriptor;
+                    candidate_inliers[pt_idx] =
+                        estimator.residual(normalized_points.row(pt_idx), refined_model.descriptor) <= normalized_sigma_max;
+                    inlier_number += candidate_inliers[pt_idx];
                 }
-            }
-            num_inliers = 0;
-            for (auto pt_idx = 0; pt_idx < points.rows; ++pt_idx) {
-                const int is_inlier =
-                    estimator.residual(normalized_points.row(pt_idx), model.descriptor) <= normalized_sigma_max;
-                inliers[pt_idx] = (bool)is_inlier;
-                num_inliers += is_inlier;
+                if (inlier_number > num_inliers)
+                {
+                    num_inliers = inlier_number;
+                    model.descriptor = refined_model.descriptor;
+                    inliers.swap(candidate_inliers);
+                }
             }
         }
     }
