@@ -517,6 +517,7 @@ bool MAGSAC<DatumType, ModelEstimator>::sigmaConsensus(
 
 				for (size_t model_idx = 0; model_idx < sigma_models.size(); ++model_idx)
 				{
+					probability_sum = 0.0;
 					const double max_sigma_squared_2 = 2 * max_sigma * max_sigma;
 					double residual_i_2, // The residual of the i-th point
 						probability_i; // The probability of the i-th point
@@ -529,7 +530,7 @@ bool MAGSAC<DatumType, ModelEstimator>::sigmaConsensus(
 
 						// Calculate the residual of the current point
 						residual_i_2 = estimator_.squaredResidual(points_.row(point_idx),
-							sigma_models[0]);
+							sigma_models[model_idx]);
 
 						// Calculate the probability of the i-th point assuming Gaussian distribution
 						// TODO: replace by Chi-square distribution
