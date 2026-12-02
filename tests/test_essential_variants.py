@@ -63,11 +63,10 @@ def test_essential_gravity(use_magsac_plus_plus):
     G1, G2 = rotation_matrix([1, 0, 0.3], 8), rotation_matrix([0.2, 0, 1], -6)
     R = G2.T @ rotation_matrix([0, 1, 0], 10) @ G1
     t = np.array([0.3, -0.1, 0.5])
-    # Positional arguments, in the order of pygcransac's findGravityEssentialMatrix. Seeded: with
-    # danini/magsac#65, MAGSAC++ falls below the bounds of check() for 10 of the seeds 0 to 999.
+    # Positional arguments, in the order of pygcransac's findGravityEssentialMatrix.
     E, mask = pymagsac.findGravityEssentialMatrix(
         generate_correspondences(R, t), G1, G2, K, K, [],
-        use_magsac_plus_plus=use_magsac_plus_plus, sigma_th=2.0, min_iters=500, max_iters=5000, seed=0)
+        use_magsac_plus_plus=use_magsac_plus_plus, sigma_th=2.0, min_iters=500, max_iters=5000)
     check(E, mask, R, t)
 
 
