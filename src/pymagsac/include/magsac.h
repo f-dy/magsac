@@ -343,6 +343,20 @@ bool MAGSAC<DatumType, ModelEstimator>::run(
 		// TODO
 	}
 	
+	// The inlier number of the best score is the count of the model before its
+	// refinement: the bar that later models had to reach. Return the count of the
+	// refined model instead, with the same thresholds.
+	if (so_far_the_best_score.score > 0)
+	{
+		so_far_the_best_score.inlier_number = 0;
+		for (size_t point_idx = 0; point_idx < point_number; ++point_idx)
+		{
+			const double residual = estimator_.residual(points_.row(point_idx), so_far_the_best_model);
+			if (maximum_threshold > residual && residual < interrupting_threshold)
+				++so_far_the_best_score.inlier_number;
+		}
+	}
+
 	obtained_model_ = so_far_the_best_model;
 	iteration_number_ = iteration;
 	model_score_ = so_far_the_best_score;
@@ -941,17 +955,6 @@ bool MAGSAC<DatumType, ModelEstimator>::sigmaConsensusPlusPlus(
 	{
 		// Return the refined model
 		refined_model_ = polished_model;
-
-		// Count the points close to the refined model: score_.inlier_number still
-		// holds the count of the model before the last weighted fit. As in the
-		// counts above, a point must be closer than both thresholds.
-		score_.inlier_number = 0;
-		for (size_t point_idx = 0; point_idx < point_number; ++point_idx)
-		{
-			const double residual = estimator_.residual(points_.row(point_idx), refined_model_);
-			if (current_maximum_sigma > residual && residual < interrupting_threshold)
-				++score_.inlier_number;
-		}
 
 		// Calculate the score of the model and the implied iteration number
 		getModelQualityPlusPlus(points_, // All the input points
